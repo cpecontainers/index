@@ -64,7 +64,7 @@ features:
     standard: partial
     title: "Reachable from the home"
     description: "Devices in the home can open connections to the app, for a page or an API it serves."
-    provide: "A LAN-side network for the container and a firewall that lets the home reach it. TR-181 2.22 has the install map ports with NetworkConfig.PortMapping."
+    provide: "A LAN-side network for the container and a firewall that lets the home reach it. TR-181 2.22 maps a port at install with NetworkConfig.PortMapping; prplOS 5.2.1 calls it PortForwarding."
   - name: host-network
     kind: network
     standard: 'yes'
@@ -102,7 +102,7 @@ features:
     standard: 'yes'
     title: "Per-device access rules"
     description: "Write Device.Hosts.AccessControl.: allow or deny a device, with schedules. What parental control is built on."
-    provide: "Through usp-broker-agent-socket. Whether the gateway then blocks anything is a separate question, answered only by watching."
+    provide: "Through usp-broker-agent-socket. A schedule has meaning only under AccessPolicy Allow, as the times the device may be online; under Deny it is ignored and the device is blocked at all hours."
   - name: dns-forwarding
     kind: data-model
     standard: 'yes'
