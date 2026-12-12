@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks apps.yaml: the shape of the file, and that each entry names a
-public repository on github.com that is not archived."""
+public repository on github.com that is not archived. Checks features.yaml:
+the shape of each entry."""
 
 import json
 import os
@@ -31,7 +32,46 @@ def lookup(repo):
         raise
 
 
+FEATURE = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
+KINDS = ("network", "data-model", "host", "service")
+STANDARD = ("yes", "partial", "no")
+FIELDS = {"name", "kind", "standard", "title", "description", "provide"}
+
+
+def check_features():
+    with open("features.yaml", encoding="utf-8") as handle:
+        document = yaml.safe_load(handle)
+    errors = []
+    if not isinstance(document, dict) or set(document) != {"apiVersion", "kind", "features"}:
+        return ["features.yaml must hold apiVersion, kind and features, and nothing else"]
+    if document["apiVersion"] != "cpecontainers.io/v1alpha1" or document["kind"] != "Features":
+        errors.append("features.yaml: apiVersion must be cpecontainers.io/v1alpha1 and kind must be Features")
+    seen = set()
+    for position, entry in enumerate(document["features"] or [], start=1):
+        if not isinstance(entry, dict) or set(entry) != FIELDS:
+            errors.append(f"features.yaml entry {position}: must have exactly {', '.join(sorted(FIELDS))}")
+            continue
+        name = entry["name"]
+        if not isinstance(name, str) or not FEATURE.match(name):
+            errors.append(f"features.yaml entry {position}: {name!r} is not lower case with hyphens")
+        elif name in seen:
+            errors.append(f"features.yaml: {name} is defined twice")
+        seen.add(name)
+        if entry["kind"] not in KINDS:
+            errors.append(f"features.yaml {name}: kind is one of {', '.join(KINDS)}")
+        if entry["standard"] not in STANDARD:
+            errors.append(f"features.yaml {name}: standard is one of {', '.join(STANDARD)}")
+        for field, limit in (("title", 60), ("description", 400), ("provide", 400)):
+            value = entry[field]
+            if not isinstance(value, str) or not value.strip() or len(value) > limit or "\n" in value.strip():
+                errors.append(f"features.yaml {name}: {field} is one line of at most {limit} characters")
+    return errors
+
+
 def main():
+    feature_errors = check_features()
+    for error in feature_errors:
+        print(f"::error file=features.yaml::{error}")
     with open("apps.yaml", encoding="utf-8") as handle:
         document = yaml.safe_load(handle)
 
@@ -77,9 +117,9 @@ def main():
 
     for error in errors:
         print(f"::error file=apps.yaml::{error}")
-    if errors:
+    if errors or feature_errors:
         sys.exit(1)
-    print(f"Entries checked: {len(repos)}. All are public repositories on github.com.")
+    print(f"Entries checked: {len(repos)}. All are public repositories on github.com. Features checked.")
 
 
 if __name__ == "__main__":

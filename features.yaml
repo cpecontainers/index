@@ -1,0 +1,211 @@
+# What an app can need from a gateway, by name. An app's app.yaml lists
+# the features it needs under spec.requires, by these names; the
+# catalogue shows each with its description, and a gateway vendor can
+# read this list as what to provide.
+#
+#   kind      network     what the app may send and receive
+#             data-model  what it may read or change through the USP Broker
+#             host        what of the gateway it needs inside its container
+#             service     what it needs outside the gateway
+#   standard  yes         a standard interface provides it
+#             partial     standard pieces exist; how they are granted is the runtime's
+#             no          vendor or chipset specific
+#
+# Add a feature by pull request. Names are lower case with hyphens, and
+# a name, once an app uses it, is not renamed.
+apiVersion: cpecontainers.io/v1alpha1
+kind: Features
+features:
+  # Network
+  - name: network
+    kind: network
+    standard: partial
+    title: "A network"
+    description: "An interface the app can send and receive on. Some runtimes start a container with a loopback interface only."
+    provide: "The runtime gives the container an interface. TR-181 2.22 has the install ask for it with NetworkConfig.AccessInterfaces; on OpenWrt with swmodd every container gets one on the LAN bridge."
+  - name: resolver
+    kind: network
+    standard: partial
+    title: "A DNS resolver"
+    description: "A resolver the app can reach. An app image that holds only a binary has no /etc, so it depends on the runtime for this."
+    provide: "An /etc/resolv.conf in the container naming the gateway's DNS relay, or the default gateway answering DNS."
+  - name: wan-egress-tcp
+    kind: network
+    standard: partial
+    title: "TCP out to the internet"
+    description: "TCP connections may leave the gateway on the WAN side from where the app sits."
+    provide: "The gateway's outbound firewall lets them out, by its Device.Firewall. rules or by the runtime's network settings for the container."
+  - name: wan-egress-http
+    kind: network
+    standard: partial
+    title: "HTTP out to the internet"
+    description: "HTTP or HTTPS requests may leave the gateway on the WAN side, to a collector, a policy service or a test server."
+    provide: "As for TCP, on the ports the app's servers listen on."
+  - name: wan-egress-icmp
+    kind: network
+    standard: partial
+    title: "ICMP out to the internet"
+    description: "ICMP echo requests may leave the gateway on the WAN side. Many gateways drop them by default."
+    provide: "The gateway's outbound firewall lets them out. The app also needs ping-socket to send them."
+  - name: wan-egress-udp
+    kind: network
+    standard: partial
+    title: "UDP out to the internet"
+    description: "UDP to the app's targets may leave the gateway on the WAN side, for STAMP and for path traces."
+    provide: "The gateway's outbound firewall lets them out on the ports named."
+  - name: ping-socket
+    kind: network
+    standard: partial
+    title: "An ICMP socket"
+    description: "The app may open an ICMP socket, an unprivileged ping socket or a raw one. Without it, round trips are timed another way."
+    provide: "net.ipv4.ping_group_range covering the app's group, or CAP_NET_RAW, granted at install through RequiredRoles, Privileged or, from TR-181 2.22, EnableHostNSCapabilities."
+  - name: lan-listen
+    kind: network
+    standard: partial
+    title: "Reachable from the home"
+    description: "Devices in the home can open connections to the app, for a page or an API it serves."
+    provide: "A LAN-side network for the container and a firewall that lets the home reach it. TR-181 2.22 has the install map ports with NetworkConfig.PortMapping."
+  - name: host-network
+    kind: network
+    standard: 'yes'
+    title: "The gateway's own network"
+    description: "The app shares the gateway's network namespace, so it sees the WAN interface and measures the line as the gateway does, not from behind it."
+    provide: "NetworkConfig.ShareParentNetwork at install, from TR-181 2.22. Runtimes built before it offer this through their own configuration, if at all."
+
+  # Data model, through the USP Broker
+  - name: usp-broker
+    kind: data-model
+    standard: 'yes'
+    title: "The USP Broker, for a Service"
+    description: "The Broker's socket for Services in the container, so the app can register objects of its own and Controllers reach them through the gateway's agent."
+    provide: "HostObject at install binding the directory of broker_controller_path, which TR-369 recommends at /var/run/usp. HostObject is in TR-181 from 2.16."
+  - name: usp-broker-agent-socket
+    kind: data-model
+    standard: 'yes'
+    title: "The USP Broker, for a client"
+    description: "The Broker's socket for clients in the container, so the app can read and change the gateway's own data model. A grant of the gateway, not a convenience."
+    provide: "HostObject binding the directory of broker_agent_path. What the client may then read or write is the Broker's to restrict."
+  - name: hosts-table
+    kind: data-model
+    standard: 'yes'
+    title: "The devices in the home"
+    description: "Read Device.Hosts.Host.: each device the gateway has seen, with its addresses, name and whether it is connected."
+    provide: "Through usp-broker-agent-socket."
+  - name: dhcp-leases
+    kind: data-model
+    standard: 'yes'
+    title: "The DHCP leases"
+    description: "Which address each device was given, with its MAC address, host name and the options it sent. The raw material of device identification."
+    provide: "Device.DHCPv4.Server.Pool.{i}.Client.{i}. through usp-broker-agent-socket, or the lease file bound read-only by HostObject."
+  - name: tr181-hosts-accesscontrol
+    kind: data-model
+    standard: 'yes'
+    title: "Per-device access rules"
+    description: "Write Device.Hosts.AccessControl.: allow or deny a device, with schedules. What parental control is built on."
+    provide: "Through usp-broker-agent-socket. Whether the gateway then blocks anything is a separate question, answered only by watching."
+  - name: dns-forwarding
+    kind: data-model
+    standard: 'yes'
+    title: "The home's DNS queries"
+    description: "The gateway's DNS relay forwards the home's queries to the app, so it can filter or classify them. What DNS-based security and filtering are built on."
+    provide: "Device.DNS.Relay.Forwarding.{i}. pointed at the app's address, through usp-broker-agent-socket."
+  - name: firewall-rules
+    kind: data-model
+    standard: partial
+    title: "Packet filter rules"
+    description: "Add rules that block, allow or redirect traffic for a device or a destination."
+    provide: "Device.Firewall. chains and rules through usp-broker-agent-socket, or CAP_NET_ADMIN in the gateway's network namespace, which is far broader."
+  - name: wifi-data-model
+    kind: data-model
+    standard: 'yes'
+    title: "The Wi-Fi, as data"
+    description: "Read the radios, the access points, the devices associated to them and the neighbouring networks."
+    provide: "Device.WiFi. and Device.WiFi.DataElements. through usp-broker-agent-socket."
+
+  # The gateway itself
+  - name: host-proc
+    kind: host
+    standard: partial
+    title: "The gateway's /proc"
+    description: "/proc in the container describes the gateway, so CPU and memory figures are the gateway's, not the container's."
+    provide: "Not virtualising /proc, which is the default for most runtimes."
+  - name: device-identity
+    kind: host
+    standard: 'no'
+    title: "Device identification"
+    description: "A service on the gateway that says what each device in the home is. Security, parental control and gaming apps all build on one, and should share it."
+    provide: "No standard. Device.Hosts. and the DHCP leases are the standard raw facts; a shared classification service is offered over a socket bound read-only by HostObject."
+  - name: traffic-visibility
+    kind: host
+    standard: 'no'
+    title: "The home's traffic itself"
+    description: "See traffic packet by packet or as flows, for intrusion detection or traffic classification."
+    provide: "No standard. A mirror, a netfilter queue or a flow export from the data plane. Hardware acceleration hides most traffic from software, and turning it off costs the line's speed."
+  - name: wifi-driver
+    kind: host
+    standard: 'no'
+    title: "The Wi-Fi driver"
+    description: "The driver's own interface, nl80211 or a chipset's tools, for what the data model does not carry. What Wi-Fi optimisation agents need."
+    provide: "Chipset specific. Tools and device nodes bound by HostObject, and CAP_NET_ADMIN in the gateway's network namespace."
+  - name: wifi-sensing
+    kind: host
+    standard: 'no'
+    title: "Wi-Fi channel state"
+    description: "Channel state information from the Wi-Fi chipset, from which motion in the home can be sensed."
+    provide: "Chipset specific. No standard interface."
+  - name: easymesh
+    kind: host
+    standard: partial
+    title: "A Wi-Fi EasyMesh role"
+    description: "Act as a Wi-Fi EasyMesh controller or agent, speaking IEEE 1905.1 on the home bridge and steering the radios."
+    provide: "The protocol is Wi-Fi EasyMesh, and Device.WiFi.DataElements. carries its data. The bridge and the radios are the runtime's to grant; no install argument does it alone."
+  - name: usb-device
+    kind: host
+    standard: partial
+    title: "A USB or serial device"
+    description: "A device plugged into the gateway, such as a Thread, Zigbee or Z-Wave radio, for a smart home hub."
+    provide: "HostObject binding the device node, and the runtime allowing that device in the container."
+  - name: tun
+    kind: host
+    standard: partial
+    title: "A TUN interface"
+    description: "Create a TUN or TAP interface, for a VPN or a Thread border router."
+    provide: "HostObject binding /dev/net/tun, and CAP_NET_ADMIN within the container."
+  - name: mdns
+    kind: host
+    standard: partial
+    title: "Multicast DNS on the home network"
+    description: "Find and announce devices on the home network. Matter and most device discovery use it."
+    provide: "A LAN-side network that passes multicast, or the gateway's own mDNS service reached over a bound socket."
+  - name: voice-hardware
+    kind: host
+    standard: 'no'
+    title: "The telephone port"
+    description: "The hardware behind the gateway's telephone port, for a voice service."
+    provide: "Vendor specific device nodes and libraries. No standard."
+  - name: persistent-storage
+    kind: host
+    standard: 'yes'
+    title: "Storage that survives an update"
+    description: "A directory kept across a restart and an update of the app, for state it must not lose."
+    provide: "ApplicationData at install, listed in Device.SoftwareModules.ExecEnv.{i}.ApplicationData."
+  - name: system-log
+    kind: host
+    standard: partial
+    title: "The gateway's system log"
+    description: "Write to the gateway's own log, so the app's messages can be read with the gateway's tools."
+    provide: "HostObject binding the log socket, /dev/log."
+
+  # Outside the gateway
+  - name: test-server
+    kind: service
+    standard: 'no'
+    title: "A test server"
+    description: "A server the app measures against, run by the ISP where it wants the line measured to."
+    provide: "Run by the ISP. Not the gateway's to provide."
+  - name: collector
+    kind: service
+    standard: partial
+    title: "A collector"
+    description: "A server the app reports to. With a USP Broker an app can report through the gateway's agent instead."
+    provide: "Run by the ISP. TR-181 Bulk Data defines the report format some apps use."
