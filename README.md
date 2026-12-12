@@ -34,6 +34,22 @@ github.com. It does not check the release. A repository whose latest
 release has no valid `app.yaml` stays in this list and is left out of
 the catalogue until a release fixes it.
 
+## What an app can need: features.yaml
+
+`features.yaml` names what an app can need from a gateway: network
+access, parts of the data model, pieces of the gateway itself, and
+servers outside it. An app lists what it needs under `spec.requires` in
+its `app.yaml`, by these names, as required or optional. The catalogue
+shows each with its description, at
+[cpecontainers.io/features](https://cpecontainers.io/features/).
+
+The same list is a request to gateway vendors: each entry says how a
+gateway provides the feature, by a standard interface where there is
+one, and marks where there is none.
+
+A new feature is added by pull request. A name, once an app uses it, is
+not renamed.
+
 ## What gets listed
 
 Applications for broadband gateways, installed through a standard
