@@ -4,6 +4,7 @@ apiVersion: cpecontainers.io/v1alpha1
 kind: Index
 apps:
   - repo: cpecontainers/app-sample-bufferbloat
+  - repo: cpecontainers/app-sample-device-identity
   - repo: cpecontainers/app-sample-parental-control
   - repo: cpecontainers/app-sample-portal
   - repo: cpecontainers/app-sample-probe

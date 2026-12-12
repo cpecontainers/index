@@ -134,7 +134,7 @@ features:
     standard: 'no'
     title: "Device identification"
     description: "A service on the gateway that says what each device in the home is. Security, parental control and gaming apps all build on one, and should share it."
-    provide: "No standard. Device.Hosts. and the DHCP leases are the standard raw facts; a shared classification service is offered over a socket bound read-only by HostObject."
+    provide: "No standard. Device.Hosts. and the DHCP leases are the standard raw facts. A shared classification can be published as a USP Service table, as app-sample-device-identity does, so every other app and the Controller read one answer through the Broker."
   - name: traffic-visibility
     kind: host
     standard: 'no'
