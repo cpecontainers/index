@@ -71,6 +71,12 @@ features:
     title: "The gateway's own network"
     description: "The app shares the gateway's network namespace, so it sees the WAN interface and measures the line as the gateway does, not from behind it."
     provide: "NetworkConfig.ShareParentNetwork at install, from TR-181 2.22. Runtimes built before it offer this through their own configuration, if at all."
+  - name: packet-socket
+    kind: network
+    standard: partial
+    title: "A packet socket"
+    description: "The app may send and receive whole frames on an interface (CAP_NET_RAW), for probes the kernel would otherwise keep to itself or drop, such as a packet addressed to the gateway's own address that has to leave by the WAN."
+    provide: "CAP_NET_RAW in the gateway's network namespace, granted at install through RequiredRoles, Privileged or, from TR-181 2.22, EnableHostNSCapabilities. On RDK-B the bundle's config.json grants it."
 
   # Data model, through the USP Broker
   - name: usp-broker
