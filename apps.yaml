@@ -12,4 +12,5 @@ apps:
   - repo: cpecontainers/app-sample-portal
   - repo: cpecontainers/app-sample-probe
   - repo: cpecontainers/app-sample-usp-metrics
+  - repo: cpecontainers/script-template
   - repo: ispx-limited/reflex
