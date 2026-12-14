@@ -127,6 +127,12 @@ features:
     title: "The Wi-Fi, as data"
     description: "Read the radios, the access points, the devices associated to them and the neighbouring networks."
     provide: "Device.WiFi. and Device.WiFi.DataElements. through usp-broker-agent-socket."
+  - name: ip-diagnostics
+    kind: data-model
+    standard: 'yes'
+    title: "The gateway's own speed tests"
+    description: "Start the gateway's TR-471 IP-layer capacity and TR-143 download and upload tests and read their results, so the tests run in the firmware's own path rather than in the app's container."
+    provide: "Device.IP.Diagnostics.IPLayerCapacityMetrics., DownloadDiagnostics. and UploadDiagnostics. through usp-broker-agent-socket. Firmware differs in which it has."
 
   # The gateway itself
   - name: host-proc
