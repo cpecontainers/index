@@ -6,6 +6,8 @@
 #   kind      network     what the app may send and receive
 #             data-model  what it may read or change through the USP Broker
 #             host        what of the gateway it needs inside its container
+#             firmware    what firmware with no app runtime must have, for an
+#                         app delivered as a binary or a script
 #             service     what it needs outside the gateway
 #   standard  yes         a standard interface provides it
 #             partial     standard pieces exist; how they are granted is the runtime's
@@ -207,6 +209,39 @@ features:
     title: "The gateway's system log"
     description: "Write to the gateway's own log, so the app's messages can be read with the gateway's tools."
     provide: "HostObject binding the log socket, /dev/log."
+
+  # Firmware with no app runtime, for an app delivered as a binary or a
+  # script (see the guides: Apps on gateways with no app runtime)
+  - name: firmware-loader
+    kind: firmware
+    standard: partial
+    title: "A loader built into the firmware"
+    description: "Fetches the ISP's signed release manifest, checks it, fetches the app into memory, checks its hash and starts it. The one thing the vendor builds in, once per model."
+    provide: "The vendor, in one firmware release: the ISP's two public keys, a loader in POSIX sh, a start hook, and the manifest URL and a device credential as two parameters an ACS can set. The formats are in the guides."
+  - name: posix-shell
+    kind: firmware
+    standard: 'yes'
+    title: "A POSIX shell"
+    description: "busybox sh or another POSIX shell, for the loader and for an app delivered as a script."
+    provide: "Present on almost all Linux firmware. Scripts are written for POSIX sh, never bash."
+  - name: http-client
+    kind: firmware
+    standard: partial
+    title: "curl or wget"
+    description: "A command-line HTTP client, for the loader's downloads and a script's reports. TLS is a privacy gain, not a requirement: signatures and hashes protect the downloads."
+    provide: "curl or busybox wget in the firmware. Which one, and whether it does TLS, is per build."
+  - name: signature-check
+    kind: firmware
+    standard: partial
+    title: "A signature check"
+    description: "A tool that checks the ISP's signature on a release manifest: usign for ed25519, or openssl for ECDSA P-256 with SHA-256."
+    provide: "usign on OpenWrt-derived firmware; openssl, version 1.0 or later, on most other firmware."
+  - name: tmpfs
+    kind: firmware
+    standard: 'yes'
+    title: "Room in memory"
+    description: "A tmpfs with room for the app, its recipe and one report, so nothing is written to flash."
+    provide: "/tmp as tmpfs, the norm on gateway firmware. Free memory with everything running decides how much an app may take."
 
   # Outside the gateway
   - name: test-server

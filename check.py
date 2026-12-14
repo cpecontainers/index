@@ -33,7 +33,7 @@ def lookup(repo):
 
 
 FEATURE = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
-KINDS = ("network", "data-model", "host", "service")
+KINDS = ("network", "data-model", "host", "firmware", "service")
 STANDARD = ("yes", "partial", "no")
 FIELDS = {"name", "kind", "standard", "title", "description", "provide"}
 
