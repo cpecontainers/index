@@ -155,6 +155,12 @@ features:
     title: "The home's traffic itself"
     description: "See traffic packet by packet or as flows, for intrusion detection or traffic classification."
     provide: "No standard. A mirror, a netfilter queue or a flow export from the data plane. Hardware acceleration hides most traffic from software, and turning it off costs the line's speed."
+  - name: host-filesystem
+    kind: host
+    standard: partial
+    title: "The gateway's root filesystem, read-only"
+    description: "The gateway's own files mounted into the container, read-only, so the app can see what the firmware has installed. A broad grant: read-only, but the whole gateway."
+    provide: "HostObject binding / read-only at install on prplOS; a read-only bind mount of / in the bundle's config on RDK-B."
   - name: wifi-driver
     kind: host
     standard: 'no'
