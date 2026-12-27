@@ -71,8 +71,8 @@ features:
     kind: network
     standard: 'yes'
     title: "The gateway's own network"
-    description: "The app shares the gateway's network namespace, so it sees the WAN interface and measures the line as the gateway does, not from behind it."
-    provide: "NetworkConfig.ShareParentNetwork at install, from TR-181 2.22. Runtimes built before it offer this through their own configuration, if at all."
+    description: "The app shares the gateway's network namespace, so it sees the WAN interface, measures the line as the gateway does and can read the gateway's table of connections."
+    provide: "NetworkConfig.ShareParentNetwork at install, from TR-181 2.22. On RDK-B, and on OpenWrt with swmodd, a bundle tar whose config.json has no network namespace."
   - name: packet-socket
     kind: network
     standard: partial
@@ -153,8 +153,8 @@ features:
     kind: host
     standard: 'no'
     title: "The home's traffic itself"
-    description: "See traffic packet by packet or as flows, for intrusion detection or traffic classification."
-    provide: "No standard. A mirror, a netfilter queue or a flow export from the data plane. Hardware acceleration hides most traffic from software, and turning it off costs the line's speed."
+    description: "See the packets the gateway forwards, for intrusion detection or traffic classification. An app that only needs to know who each device contacts does not need this: the gateway's connection table says so."
+    provide: "No standard. A mirror, a netfilter queue or a flow export from the data plane. Hardware acceleration hides all but the first packets of a connection from software, and turning it off costs the line's speed."
   - name: host-filesystem
     kind: host
     standard: partial
