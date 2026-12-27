@@ -8,6 +8,7 @@ apps:
   - repo: cpecontainers/app-sample-device-identity
   - repo: cpecontainers/app-sample-dns-filter
   - repo: cpecontainers/app-sample-inventory
+  - repo: cpecontainers/app-sample-iot-guard
   - repo: cpecontainers/app-sample-ipoe-health
   - repo: cpecontainers/app-sample-lmap
   - repo: cpecontainers/app-sample-parental-control
